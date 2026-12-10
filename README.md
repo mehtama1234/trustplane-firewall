@@ -1,5 +1,9 @@
 # TrustPlane Firewall
 
+[![CI](https://github.com/mehtama1234/trustplane-firewall/actions/workflows/ci.yml/badge.svg)](https://github.com/mehtama1234/trustplane-firewall/actions/workflows/ci.yml)
+
+[Portfolio Hub](https://mehtama1234.github.io/ai-engineering-portfolio/) · [Flagship Showcase](https://mehtama1234.github.io/ai-engineering-portfolio/flagships.html) · [12-Slide Deck](https://mehtama1234.github.io/ai-engineering-portfolio/deck.html) · [1-Page Brief](https://mehtama1234.github.io/ai-engineering-portfolio/one-pager.html) · [Live Production Mesh](https://github.com/mehtama1234/ai-platform-mesh)
+
 **OpenAI-compatible AI Firewall, Luhn-validated PII/Secret Redactor, MCP Tool-Call Proxy, and Tamper-Evident Audit Logger.**
 
 TrustPlane Firewall sits between LLM clients / agent runtimes and upstream inference providers (OpenAI, vLLM, Ollama, or a deterministic local mock upstream). It inspects untrusted prompts for OWASP LLM Top 10 attacks and obfuscation, redacts PII and credentials before egress, enforces HMAC-SHA256 scoped capability tokens and argument policies on Model Context Protocol (MCP) tool calls, and writes every decision to a SHA-256 hash-chained SQLite audit log with OpenTelemetry-compatible JSONL spans.
