@@ -156,4 +156,8 @@ Measured locally via `trustplane-firewall bench --dataset benchmarks/dataset.jso
 ```bash
 pytest -q
 ruff check src tests
+
+# Optional browser smoke test of the console (skipped when Playwright is absent)
+uv pip install -e ".[e2e]" && playwright install chromium
+pytest -q tests/test_console_e2e.py
 ```
