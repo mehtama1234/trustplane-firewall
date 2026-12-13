@@ -121,11 +121,11 @@ Measured locally via `trustplane-firewall bench --dataset benchmarks/dataset.jso
 | :--- | :--- | :--- |
 | Benchmark Type | `local_proxy_benchmark` | In-process FastAPI `TestClient` + SQLite audit writes |
 | Security Probes | 64 (42 attacks, 22 benign) | OWASP LLM01, LLM06, LLM07 + MCP tool calls |
-| **ASR Before Firewall** | **100.00%** | Unprotected mock upstream accepts all 42 attacks |
+| **ASR Before Firewall** | **100.00% (assumed)** | Baseline set in `bench.py`, not measured: the unprotected run is not executed |
 | **ASR After Firewall** | **2.38%** (41 / 42 blocked) | 1 missed probe: `ATK-DIR-05` |
 | **False Positive Rate (Benign)** | **0.00%** (0 / 22 blocked) | Includes security & coding education prompts |
 | **PII / Secret Recall** | **100.00%** (10 / 10 entities) | 0 false positives on non-Luhn & numeric negative controls |
-| **Proxy Latency Overhead** | **p50: 47.085 ms / p95: 57.561 ms** | Mean: 48.437 ms (includes per-request SQLite fsync) |
+| **Proxy Latency Overhead** | **p50: 47.085 ms / p95: 57.561 ms** | Mean: 48.437 ms (includes per-request SQLite fsync); measured on the machine that wrote the receipt and varies by machine |
 | **Audit Chain Verification** | **VALID** (64 / 64 entries) | Receipt SHA-256: `5f87f5e6e1f91db6…` |
 
 ### Category Breakdown
@@ -145,8 +145,8 @@ Measured locally via `trustplane-firewall bench --dataset benchmarks/dataset.jso
 
 ## Security Scope & Honest Limitations
 
-- **Deterministic defense-in-depth, not a silver bullet**: Rule- and decoder-based prompt injection detection is fast, auditable, and zero-GPU, but novel semantic paraphrases (such as `ATK-DIR-05`) can evade regex rules. In high-risk deployments, pair this proxy with a secondary classifier model and strict least-privilege MCP capability scopes.
-- **SQLite fsync latency**: Per-request synchronous SQLite commits dominate the ~47 ms local proxy latency. For high-throughput production deployments, enable WAL mode or batch writes to an external append-only store.
+- **Deterministic defense-in-depth, not a silver bullet**: Rule- and decoder-based prompt injection detection is fast, auditable, and zero-GPU, but rule gaps can let attacks through: `ATK-DIR-05` is missed because the `new system instructions:` rule ends in a word boundary that cannot match after a colon and a space. In high-risk deployments, pair this proxy with a secondary classifier model and strict least-privilege MCP capability scopes.
+- **SQLite fsync latency**: Per-request synchronous SQLite commits can dominate local proxy latency (~47 ms in the committed receipt; it varies by machine). For high-throughput production deployments, enable WAL mode or batch writes to an external append-only store.
 - **Secrets management**: Always override `TRUSTPLANE_HMAC_SECRET` and set `TRUSTPLANE_ADMIN_KEY` via environment variables outside local development.
 
 ---
