@@ -1,0 +1,75 @@
+{
+ "chain_verified": true,
+ "verification_message": "Verified 3 chained receipt(s) with zero tampering.",
+ "merkle_root": "20b0823da2ac400706f36209d75820cd16661188906fa28486107a6408cb5ae9",
+ "count": 3,
+ "entries": [
+  {
+   "index": 0,
+   "timestamp_utc": "2026-12-13T04:40:29+00:00",
+   "prev_hash": "GENESIS",
+   "payload": {
+    "status": "VERIFIED",
+    "concept_id": "concept.net_revenue",
+    "principal_user": "studio-user",
+    "principal_role": "finance_analyst",
+    "principal_org": "org-us",
+    "traceparent": "",
+    "okf_sha256": "fa030a143206dfe8ca86b115e687c4a1ad1bb99ae66e3103fb04cba8ee191da1",
+    "ossie_sha256": "1f83a4963528721e813cbae0eaf8f968229f8f9343b67f77a1147c14cce5b2ef",
+    "attestation_verified": true,
+    "sql_sha256": "e78ee144e235b4b2e378ebf39ed72bb48fb47cb122e6ca02a9c4c1617744076f",
+    "policy_checks": [
+     "okf_catalog:HIT(concept.net_revenue)",
+     "rbac:ALLOW(role=finance_analyst)",
+     "pii_boundary:ALLOW",
+     "rls:SCOPED(org-us)",
+     "sha256_attestation:VERIFIED(1f83a4963528)",
+     "freshness:OK(age=2.0h <= 24h)"
+    ],
+    "row_count": 2,
+    "autonomous_action_executed": false
+   },
+   "entry_hash": "42d06202d5c01a59688460d16c78885d31d655eae68e2653654087584187cbcc"
+  },
+  {
+   "index": 1,
+   "timestamp_utc": "2026-12-13T04:40:29+00:00",
+   "prev_hash": "42d06202d5c01a59688460d16c78885d31d655eae68e2653654087584187cbcc",
+   "payload": {
+    "status": "DENIED",
+    "concept_id": "concept.net_revenue",
+    "principal_user": "studio-user",
+    "principal_role": "finance_analyst",
+    "principal_org": "org-us",
+    "traceparent": "",
+    "okf_sha256": "fa030a143206dfe8ca86b115e687c4a1ad1bb99ae66e3103fb04cba8ee191da1",
+    "ossie_sha256": null,
+    "attestation_verified": false,
+    "sql_sha256": null,
+    "policy_checks": [
+     "okf_catalog:HIT(concept.net_revenue)",
+     "rbac:ALLOW(role=finance_analyst)",
+     "pii_boundary:ALLOW",
+     "rls:DENY(principal_org=org-us, requested_org=org-eu)"
+    ],
+    "row_count": 0,
+    "autonomous_action_executed": false
+   },
+   "entry_hash": "642d7836342812c245351eb54c732888718e64162aeaed9678ccbab06e6579f3"
+  },
+  {
+   "index": 2,
+   "timestamp_utc": "2026-12-13T04:40:29+00:00",
+   "prev_hash": "642d7836342812c245351eb54c732888718e64162aeaed9678ccbab06e6579f3",
+   "payload": {
+    "event": "chain_anchor",
+    "peer": "trustplane-firewall",
+    "peer_head_index": 3,
+    "peer_head_hash": "34ac3703f440dc5ede43f7bebf16a3b6345ba8292b7713db46dee8dfbd8a87e9",
+    "peer_entry_count": 3
+   },
+   "entry_hash": "7b014998fcee49594cef9a3dea43fea9d278c1ac110d30a3ac392187be2568a4"
+  }
+ ]
+}

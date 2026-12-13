@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from trustplane_firewall.audit import AuditLogger
 from trustplane_firewall.detectors import PIIRedactor, PromptInjectionDetector
 from trustplane_firewall.mcp_guard import CapabilityTokenManager, MCPGuard
+from trustplane_firewall.peer_chain import record_anchor, verify_anchors
 
 
 @dataclass
@@ -49,6 +50,12 @@ class FirewallConfig:
             default_reversible_pii=os.getenv("TRUSTPLANE_REVERSIBLE_PII", "false").lower()
             == "true",
         )
+
+
+class PeerChainExport(BaseModel):
+    """A Semantic Trust Plane ledger export, e.g. the body of its GET /v1/receipts."""
+
+    entries: list[dict[str, Any]]
 
 
 class ChatMessage(BaseModel):
@@ -239,6 +246,30 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
             "broken_at_id": chain.broken_at_id,
             "error": chain.error,
             "events": audit_logger.list_events(limit=limit),
+        }
+
+    @app.get("/v1/audit/export")
+    async def export_audit() -> dict[str, Any]:
+        chain = audit_logger.verify_chain()
+        return {"chain_valid": chain.valid, "events": audit_logger.all_events()}
+
+    @app.post("/v1/anchors")
+    async def create_anchor(export: PeerChainExport) -> dict[str, Any]:
+        try:
+            anchor = record_anchor(audit_logger, export.entries)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"anchored": anchor}
+
+    @app.post("/v1/anchors/verify")
+    async def verify_anchor_links(export: PeerChainExport) -> dict[str, Any]:
+        result = verify_anchors(audit_logger, export.entries)
+        return {
+            "valid": result.valid,
+            "own_chain_valid": result.own_chain_valid,
+            "peer_chain_valid": result.peer_chain_valid,
+            "anchors_checked": result.anchors_checked,
+            "error": result.error,
         }
 
     @app.post("/v1/mcp/token")

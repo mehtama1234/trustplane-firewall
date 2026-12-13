@@ -121,14 +121,15 @@ genesis prev_hash = "0" × 64</div>
   </p>
   <div class="scroll" style="margin-top:12px"><table class="stack" id="evTable"><thead><tr><th>Claim</th><th>Value</th><th>Source</th><th>Status</th></tr></thead><tbody></tbody></table></div>
   <h2 style="margin-top:44px">Open mismatches</h2>
-  <p class="lead">None between the README and the code. The three found in review were corrected in README.md on this branch.</p>
+  <p class="lead">None between the README and the code. The three found in review were corrected in README.md on this branch, and the shared chain has been built.</p>
   <h3 style="margin-top:24px">Corrected</h3>
   <ul class="steps" style="list-style:none">
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Shared receipt chain</strong><p>The firewall’s audit log and the plane’s ledger now anchor each other’s head. POST /v1/anchors/verify re-checks both chains and every anchor, and reports tampering or gaps (peer_chain.py:59–123).</p></div></li>
     <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Why ATK-DIR-05 is missed</strong><p>README.md:148 now names the cause: the rule at detectors.py:124 ends in a word boundary that cannot match after a colon and a space. The probe still gets through.</p></div></li>
     <li><span class="n"><span class="ev typed"><i></i></span></span><div><strong>“ASR before 100%”</strong><p>README.md:124 now marks it as assumed: bench.py:165 sets it, and the unprotected run is not executed.</p></div></li>
     <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Latency</strong><p>README.md:128 and :149 now say the receipt’s p50 47.085 ms and p95 57.561 ms come from one machine and vary by machine.</p></div></li>
   </ul>
-  <p class="note" style="margin-top:16px">Also seen: the card mask eats the following space (“[REDACTED:CREDIT_CARD]for”, PII-02 via detectors.py:491). The benchmark lifts the loop guard to 100 repeats (bench.py:45), so the 5-repeat guard is not exercised by it. The two ledgers start from different genesis values (“0”×64 at audit.py:16, “GENESIS” at ledger.py:27), so no shared chain exists yet.</p>
+  <p class="note" style="margin-top:16px">Also seen: the card mask eats the following space (“[REDACTED:CREDIT_CARD]for”, PII-02 via detectors.py:491). The benchmark lifts the loop guard to 100 repeats (bench.py:45), so the 5-repeat guard is not exercised by it. The two ledgers keep their own formats and are now cross-anchored: each records the other’s head and re-verifies it (peer_chain.py).</p>
 </section>
 
 <!-- APP -->
@@ -183,7 +184,7 @@ genesis prev_hash = "0" × 64</div>
       <p class="note">* typed in at bench.py:165, not measured.</p></div></div><div class="foot"><span>Solid: sourced · dotted: typed in</span><span>3 / 5</span></div></article>
     <article class="slide" aria-label="Slide 4 of 5"><span class="eyebrow">Platform · 04</span><div class="body"><div><h2>The plane answers in four words, <i>or not at all.</i></h2><p class="lead">VERIFIED, DENIED, ABSTAINED, DRIFT_BLOCKED. The gate passed 3 of 3 accuracy checks and 6 of 6 red-team probes on re-run.</p><p class="src">models.py:7 · eval_gate.py:61–203</p></div><div class="mono" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <div class="err" style="padding:14px"><b>VERIFIED</b><br><span class="note">attested, in policy, fresh</span></div><div class="err" style="padding:14px"><b>DENIED</b><br><span class="note">role, org or PII field</span></div><div class="err" style="padding:14px"><b>ABSTAINED</b><br><span class="note">unknown, empty or stale</span></div><div class="err" style="padding:14px"><b>DRIFT_BLOCKED</b><br><span class="note">model hash changed</span></div></div></div><div class="foot"><span>semantic-trust-plane</span><span>4 / 5</span></div></article>
-    <article class="slide" aria-label="Slide 5 of 5"><span class="eyebrow">Limits · 05</span><div class="body"><div><h2>Known limits, <i>now stated in the README.</i></h2><ul style="margin:12px 0 0;padding-left:18px;color:var(--muted)"><li>The miss ATK-DIR-05 is a regex boundary at detectors.py:124.</li><li>“ASR before” is a constant.</li><li>Latency differs by machine.</li><li>No secondary classifier, no shared ledger.</li></ul></div><svg id="deckGhost" role="img" aria-label="Ghost part: secondary classifier, not in repo"></svg></div><div class="foot"><span>README.md:148 · bench.py:165</span><span>5 / 5</span></div></article>
+    <article class="slide" aria-label="Slide 5 of 5"><span class="eyebrow">Limits · 05</span><div class="body"><div><h2>Known limits, <i>now stated in the README.</i></h2><ul style="margin:12px 0 0;padding-left:18px;color:var(--muted)"><li>The miss ATK-DIR-05 is a regex boundary at detectors.py:124.</li><li>“ASR before” is a constant.</li><li>Latency differs by machine.</li><li>No secondary classifier, no load benchmark.</li></ul></div><svg id="deckGhost" role="img" aria-label="Ghost part: secondary classifier, not in repo"></svg></div><div class="foot"><span>README.md:148 · bench.py:165</span><span>5 / 5</span></div></article>
   </div>
   <div class="deck-ctl"><button class="btn" id="prevS">← Previous</button><button class="btn" id="nextS">Next →</button></div>
 </section>

@@ -395,7 +395,7 @@ const EV = [
   ['Plane decision statuses', '4', 'models.py:7', 'sourced'],
   ['Net revenue freshness limit', '24 h', 'okf/finance/net_revenue.md:17', 'sourced'],
   ['Throughput under load', '—', 'no load test in either repo', 'unknown'],
-  ['Shared receipt chain across firewall and plane', '—', 'not built · ledger.py:27 vs audit.py:16', 'unknown']
+  ['Shared receipt chain across firewall and plane', 'cross-anchored · tamper and gap checks', 'peer_chain.py:74–123 · POST /v1/anchors, /v1/anchors/verify · tests/test_peer_chain.py', 'worked']
 ];
 const EVN = { sourced: 'sourced', worked: 're-run here', typed: 'typed in', conflict: 'conflict', unknown: 'unknown' };
 $('#evTable tbody').innerHTML = EV.map((r) => `<tr><td data-l="Claim">${esc(r[0])}</td><td class="v" data-l="Value">${esc(r[1])}</td><td class="src" data-l="Source">${esc(r[2])}</td><td data-l="Status"><span class="ev ${r[3]}"><i></i>${EVN[r[3]]}</span></td></tr>`).join('');
