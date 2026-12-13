@@ -391,7 +391,7 @@ const EV = [
   ['Benchmark size in CLI docs', '74 probes = 64 security + 10 PII', 'README.md:86 · receipt.json:7,10', 'worked'],
   ['Firewall test suite', '24 passed', 'tests/ · re-run here', 'worked'],
   ['Plane gate: accuracy + red-team', '3/3 + 6/6', 'eval_gate.py:61–203 · re-run here', 'worked'],
-  ['Plane test suite', '12 passed', 'tests/test_trust_plane.py · re-run here', 'worked'],
+  ['Plane test suite', '112 passed', 'semantic-trust-plane tests/ · re-run here with pyarrow installed', 'worked'],
   ['Plane decision statuses', '4', 'models.py:7', 'sourced'],
   ['Net revenue freshness limit', '24 h', 'okf/finance/net_revenue.md:17', 'sourced'],
   ['Throughput under load', '—', 'no load test in either repo', 'unknown'],

@@ -101,10 +101,10 @@ genesis prev_hash = "0" × 64</div>
       </ol>
       <h3 style="margin-top:28px">The platform · Semantic Trust Plane</h3>
       <ol class="steps">
-        <li><span class="n">A</span><div><strong>Catalog hit or abstain</strong><p>Unknown concept returns ABSTAINED.</p><span class="src">engine.py:61, 78</span></div></li>
-        <li><span class="n">B</span><div><strong>Role check</strong><p>Caller role outside the policy returns DENIED.</p><span class="src">engine.py:92</span></div></li>
-        <li><span class="n">C</span><div><strong>SHA-256 attestation</strong><p>Model file changed without re-attesting returns DRIFT_BLOCKED.</p><span class="src">engine.py:109, 124</span></div></li>
-        <li><span class="n">D</span><div><strong>Row-level security, compile, coverage, freshness</strong><p>Cross-org or forbidden field: DENIED. Stale beyond the policy (24 h for net revenue): ABSTAINED. Otherwise VERIFIED.</p><span class="src">engine.py:136, 152, 189, 207, 238 · okf/finance/net_revenue.md:17</span></div></li>
+        <li><span class="n">A</span><div><strong>Catalog hit or abstain</strong><p>Unknown concept returns ABSTAINED.</p><span class="src">engine.py:66, 83</span></div></li>
+        <li><span class="n">B</span><div><strong>Role check</strong><p>Caller role outside the policy returns DENIED.</p><span class="src">engine.py:97</span></div></li>
+        <li><span class="n">C</span><div><strong>SHA-256 attestation</strong><p>Model file changed without re-attesting returns DRIFT_BLOCKED.</p><span class="src">engine.py:114, 129</span></div></li>
+        <li><span class="n">D</span><div><strong>Row-level security, compile, coverage, freshness</strong><p>Cross-org or forbidden field: DENIED. Stale beyond the policy (24 h for net revenue): ABSTAINED. Otherwise VERIFIED.</p><span class="src">engine.py:141, 157, 194, 212, 243 · okf/finance/net_revenue.md:17</span></div></li>
       </ol>
     </div>
   </div>
