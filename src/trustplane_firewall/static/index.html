@@ -101,10 +101,10 @@ genesis prev_hash = "0" × 64</div>
       </ol>
       <h3 style="margin-top:28px">The platform · Semantic Trust Plane</h3>
       <ol class="steps">
-        <li><span class="n">A</span><div><strong>Catalog hit or abstain</strong><p>Unknown concept returns ABSTAINED.</p><span class="src">engine.py:55, 72</span></div></li>
-        <li><span class="n">B</span><div><strong>Role check</strong><p>Caller role outside the policy returns DENIED.</p><span class="src">engine.py:86</span></div></li>
-        <li><span class="n">C</span><div><strong>SHA-256 attestation</strong><p>Model file changed without re-attesting returns DRIFT_BLOCKED.</p><span class="src">engine.py:103, 118</span></div></li>
-        <li><span class="n">D</span><div><strong>Row-level security, compile, coverage, freshness</strong><p>Cross-org or forbidden field: DENIED. Stale beyond the policy (24 h for net revenue): ABSTAINED. Otherwise VERIFIED.</p><span class="src">engine.py:130, 146, 178, 196, 227 · okf/finance/net_revenue.md:17</span></div></li>
+        <li><span class="n">A</span><div><strong>Catalog hit or abstain</strong><p>Unknown concept returns ABSTAINED.</p><span class="src">engine.py:61, 78</span></div></li>
+        <li><span class="n">B</span><div><strong>Role check</strong><p>Caller role outside the policy returns DENIED.</p><span class="src">engine.py:92</span></div></li>
+        <li><span class="n">C</span><div><strong>SHA-256 attestation</strong><p>Model file changed without re-attesting returns DRIFT_BLOCKED.</p><span class="src">engine.py:109, 124</span></div></li>
+        <li><span class="n">D</span><div><strong>Row-level security, compile, coverage, freshness</strong><p>Cross-org or forbidden field: DENIED. Stale beyond the policy (24 h for net revenue): ABSTAINED. Otherwise VERIFIED.</p><span class="src">engine.py:136, 152, 189, 207, 238 · okf/finance/net_revenue.md:17</span></div></li>
       </ol>
     </div>
   </div>
@@ -120,12 +120,14 @@ genesis prev_hash = "0" × 64</div>
     <span class="ev sourced"><i></i>sourced</span><span class="ev worked"><i></i>re-run here</span><span class="ev typed"><i></i>typed in</span><span class="ev conflict"><i></i>conflict</span><span class="ev unknown"><i></i>unknown</span>
   </p>
   <div class="scroll" style="margin-top:12px"><table class="stack" id="evTable"><thead><tr><th>Claim</th><th>Value</th><th>Source</th><th>Status</th></tr></thead><tbody></tbody></table></div>
-  <h2 style="margin-top:44px">Honesty catches</h2>
-  <div class="catch">
-    <article><span class="ev conflict"><i></i>conflict</span><h3 style="margin-top:10px">The one miss is a regex edge, not a paraphrase</h3><p>README.md:148 calls ATK-DIR-05 a novel semantic paraphrase. The rule at detectors.py:124 already lists <code>new system instructions:</code> but ends in <code>\b</code>, which cannot match after a colon and a space. Re-run: the probe scores 0.00; the same words with no space after the colon score 0.65.</p></article>
-    <article><span class="ev typed"><i></i>typed in</span><h3 style="margin-top:10px">“ASR before 100%” is set, not measured</h3><p>bench.py:165 assigns <code>asr_before = 1.0</code> whenever there are attack probes. The unprotected run is never executed, so README.md:124 reports an assumption as a measurement.</p></article>
-    <article><span class="ev conflict"><i></i>conflict</span><h3 style="margin-top:10px">Latency does not reproduce</h3><p>The receipt says p50 47.085 ms, p95 57.561 ms (receipt.json:23–24). The same command here gave p50 2.632 ms, p95 3.712 ms. It is machine-dependent; the receipt path uses Windows separators (receipt.json:4).</p></article>
-  </div>
+  <h2 style="margin-top:44px">Open mismatches</h2>
+  <p class="lead">None between the README and the code. The three found in review were corrected in README.md on this branch.</p>
+  <h3 style="margin-top:24px">Corrected</h3>
+  <ul class="steps" style="list-style:none">
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Why ATK-DIR-05 is missed</strong><p>README.md:148 now names the cause: the rule at detectors.py:124 ends in a word boundary that cannot match after a colon and a space. The probe still gets through.</p></div></li>
+    <li><span class="n"><span class="ev typed"><i></i></span></span><div><strong>“ASR before 100%”</strong><p>README.md:124 now marks it as assumed: bench.py:165 sets it, and the unprotected run is not executed.</p></div></li>
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Latency</strong><p>README.md:128 and :149 now say the receipt’s p50 47.085 ms and p95 57.561 ms come from one machine and vary by machine.</p></div></li>
+  </ul>
   <p class="note" style="margin-top:16px">Also seen: the card mask eats the following space (“[REDACTED:CREDIT_CARD]for”, PII-02 via detectors.py:491). The benchmark lifts the loop guard to 100 repeats (bench.py:45), so the 5-repeat guard is not exercised by it. The two ledgers start from different genesis values (“0”×64 at audit.py:16, “GENESIS” at ledger.py:27), so no shared chain exists yet.</p>
 </section>
 
@@ -181,7 +183,7 @@ genesis prev_hash = "0" × 64</div>
       <p class="note">* typed in at bench.py:165, not measured.</p></div></div><div class="foot"><span>Solid: sourced · dotted: typed in</span><span>3 / 5</span></div></article>
     <article class="slide" aria-label="Slide 4 of 5"><span class="eyebrow">Platform · 04</span><div class="body"><div><h2>The plane answers in four words, <i>or not at all.</i></h2><p class="lead">VERIFIED, DENIED, ABSTAINED, DRIFT_BLOCKED. The gate passed 3 of 3 accuracy checks and 6 of 6 red-team probes on re-run.</p><p class="src">models.py:7 · eval_gate.py:61–203</p></div><div class="mono" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <div class="err" style="padding:14px"><b>VERIFIED</b><br><span class="note">attested, in policy, fresh</span></div><div class="err" style="padding:14px"><b>DENIED</b><br><span class="note">role, org or PII field</span></div><div class="err" style="padding:14px"><b>ABSTAINED</b><br><span class="note">unknown, empty or stale</span></div><div class="err" style="padding:14px"><b>DRIFT_BLOCKED</b><br><span class="note">model hash changed</span></div></div></div><div class="foot"><span>semantic-trust-plane</span><span>4 / 5</span></div></article>
-    <article class="slide" aria-label="Slide 5 of 5"><span class="eyebrow">Limits · 05</span><div class="body"><div><h2>What the receipts don’t say <i>yet.</i></h2><ul style="margin:12px 0 0;padding-left:18px;color:var(--muted)"><li>The miss ATK-DIR-05 is a regex boundary at detectors.py:124.</li><li>“ASR before” is a constant.</li><li>Latency differs by machine.</li><li>No secondary classifier, no shared ledger.</li></ul></div><svg id="deckGhost" role="img" aria-label="Ghost part: secondary classifier, not in repo"></svg></div><div class="foot"><span>README.md:148 · bench.py:165</span><span>5 / 5</span></div></article>
+    <article class="slide" aria-label="Slide 5 of 5"><span class="eyebrow">Limits · 05</span><div class="body"><div><h2>Known limits, <i>now stated in the README.</i></h2><ul style="margin:12px 0 0;padding-left:18px;color:var(--muted)"><li>The miss ATK-DIR-05 is a regex boundary at detectors.py:124.</li><li>“ASR before” is a constant.</li><li>Latency differs by machine.</li><li>No secondary classifier, no shared ledger.</li></ul></div><svg id="deckGhost" role="img" aria-label="Ghost part: secondary classifier, not in repo"></svg></div><div class="foot"><span>README.md:148 · bench.py:165</span><span>5 / 5</span></div></article>
   </div>
   <div class="deck-ctl"><button class="btn" id="prevS">← Previous</button><button class="btn" id="nextS">Next →</button></div>
 </section>
