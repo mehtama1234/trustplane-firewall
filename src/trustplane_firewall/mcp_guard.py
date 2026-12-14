@@ -13,6 +13,11 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from trustplane_firewall.delegation_guard import (
+    EXECUTION_BOUNDARY_RANK,
+    DelegationChainGuard,
+)
+
 
 def _b64url_encode(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
@@ -110,6 +115,7 @@ class ToolPolicy:
     check_command_injection: bool = False
     check_ssrf: bool = False
     allowed_path_prefixes: tuple[str, ...] = ()
+    min_execution_boundary: str = "read_only"
 
 
 DEFAULT_TOOL_POLICIES: dict[str, ToolPolicy] = {
@@ -155,6 +161,173 @@ DEFAULT_TOOL_POLICIES: dict[str, ToolPolicy] = {
         allowed_args=("to", "subject", "body"),
         arg_types={"to": str, "subject": str, "body": str},
     ),
+    "list_okf_concepts": ToolPolicy(
+        name="list_okf_concepts",
+        required_args=(),
+        allowed_args=(),
+    ),
+    "verify_attestations": ToolPolicy(
+        name="verify_attestations",
+        required_args=(),
+        allowed_args=(),
+    ),
+    "query_attested_metric": ToolPolicy(
+        name="query_attested_metric",
+        required_args=("concept_id", "user_id", "role", "org_id"),
+        allowed_args=(
+            "concept_id",
+            "user_id",
+            "role",
+            "org_id",
+            "allow_cross_org",
+            "group_by",
+            "filters",
+            "requested_fields",
+        ),
+        arg_types={
+            "concept_id": str,
+            "user_id": str,
+            "role": str,
+            "org_id": str,
+            "allow_cross_org": bool,
+            "group_by": list,
+            "filters": dict,
+            "requested_fields": list,
+        },
+    ),
+    "submit_hitl_proposal": ToolPolicy(
+        name="submit_hitl_proposal",
+        required_args=("kind", "concept_id", "receipt_hash", "proposed_by", "summary", "rationale"),
+        allowed_args=("kind", "concept_id", "receipt_hash", "proposed_by", "summary", "rationale"),
+        arg_types={
+            "kind": str,
+            "concept_id": str,
+            "receipt_hash": str,
+            "proposed_by": str,
+            "summary": str,
+            "rationale": str,
+        },
+        min_execution_boundary="read_and_propose_escalation",
+    ),
+    "query_federated_metrics": ToolPolicy(
+        name="query_federated_metrics",
+        required_args=("sub_queries", "user_id", "role", "org_id"),
+        allowed_args=(
+            "sub_queries",
+            "user_id",
+            "role",
+            "org_id",
+            "allow_cross_org",
+            "join_keys",
+            "join_type",
+        ),
+        arg_types={
+            "sub_queries": list,
+            "user_id": str,
+            "role": str,
+            "org_id": str,
+            "allow_cross_org": bool,
+            "join_keys": list,
+            "join_type": str,
+        },
+    ),
+    "draft_governed_action": ToolPolicy(
+        name="draft_governed_action",
+        required_args=(
+            "concept_id",
+            "action_type",
+            "target_system",
+            "target_resource_id",
+            "read_receipt_hash",
+            "user_id",
+            "role",
+            "org_id",
+        ),
+        allowed_args=(
+            "concept_id",
+            "action_type",
+            "target_system",
+            "target_resource_id",
+            "read_receipt_hash",
+            "user_id",
+            "role",
+            "org_id",
+            "allow_cross_org",
+            "proposed_changes",
+            "action_params",
+            "preconditions",
+            "required_quorum",
+            "required_roles",
+            "rationale",
+        ),
+        arg_types={
+            "concept_id": str,
+            "action_type": str,
+            "target_system": str,
+            "target_resource_id": str,
+            "read_receipt_hash": str,
+            "user_id": str,
+            "role": str,
+            "org_id": str,
+            "allow_cross_org": bool,
+            "proposed_changes": dict,
+            "action_params": dict,
+            "preconditions": list,
+            "required_quorum": int,
+            "required_roles": list,
+            "rationale": str,
+        },
+        min_execution_boundary="read_and_propose_escalation",
+    ),
+    "sign_governed_action": ToolPolicy(
+        name="sign_governed_action",
+        required_args=("contract_id", "signer_id", "signer_role", "org_id", "approve", "meaning"),
+        allowed_args=(
+            "contract_id",
+            "signer_id",
+            "signer_role",
+            "org_id",
+            "approve",
+            "meaning",
+            "allow_cross_org",
+        ),
+        arg_types={
+            "contract_id": str,
+            "signer_id": str,
+            "signer_role": str,
+            "org_id": str,
+            "approve": bool,
+            "meaning": str,
+            "allow_cross_org": bool,
+        },
+        min_execution_boundary="hitl_signed_action",
+    ),
+    "execute_governed_action": ToolPolicy(
+        name="execute_governed_action",
+        required_args=("contract_id",),
+        allowed_args=("contract_id", "executed_by"),
+        arg_types={"contract_id": str, "executed_by": str},
+        min_execution_boundary="hitl_signed_action",
+    ),
+    "rollback_governed_action": ToolPolicy(
+        name="rollback_governed_action",
+        required_args=("contract_id", "rollback_token", "actor_id"),
+        allowed_args=("contract_id", "rollback_token", "actor_id", "actor_role", "reason"),
+        arg_types={
+            "contract_id": str,
+            "rollback_token": str,
+            "actor_id": str,
+            "actor_role": str,
+            "reason": str,
+        },
+        min_execution_boundary="hitl_signed_action",
+    ),
+    "verify_provenance_bundle": ToolPolicy(
+        name="verify_provenance_bundle",
+        required_args=("bundle",),
+        allowed_args=("bundle", "require_provenance"),
+        arg_types={"bundle": dict, "require_provenance": bool},
+    ),
 }
 
 _PATH_TRAVERSAL_RE = re.compile(
@@ -199,10 +372,12 @@ class MCPDecision:
     violations: list[str] = field(default_factory=list)
     tool_name: str = ""
     subject: str = ""
+    delegation_token_id: str | None = None
+    delegation_depth: int | None = None
 
 
 class MCPGuard:
-    """Enforces HMAC capability tokens, per-tool argument schemas, injection checks, and loop limits."""
+    """Enforces HMAC capability tokens, Ed25519 delegation chains, tool schemas, injection checks, and loop limits."""
 
     def __init__(
         self,
@@ -211,6 +386,8 @@ class MCPGuard:
         *,
         max_identical_repeats: int = 5,
         window_seconds: int = 60,
+        delegation_guard: DelegationChainGuard | None = None,
+        require_delegation: bool = False,
     ) -> None:
         self.token_manager = token_manager
         self.policies = dict(DEFAULT_TOOL_POLICIES)
@@ -218,6 +395,10 @@ class MCPGuard:
             self.policies.update(policies)
         self.max_identical_repeats = max_identical_repeats
         self.window_seconds = window_seconds
+        self.delegation_guard = (
+            delegation_guard if delegation_guard is not None else DelegationChainGuard()
+        )
+        self.require_delegation = require_delegation
         self._call_timestamps: dict[tuple[str, str], deque[float]] = defaultdict(deque)
         self._call_fingerprints: dict[tuple[str, str, str], deque[float]] = defaultdict(deque)
 
@@ -226,35 +407,149 @@ class MCPGuard:
         token: str,
         tool_name: str,
         arguments: dict[str, Any],
+        *,
+        delegation_chain: list[dict[str, Any]] | dict[str, Any] | str | None = None,
+        concept_id: str | None = None,
+        org_id: str | None = None,
+        required_boundary: str | None = None,
     ) -> MCPDecision:
         violations: list[str] = []
 
-        # 1. Verify HMAC-SHA256 capability token
-        try:
-            claims = self.token_manager.verify_token(token)
-        except ValueError as exc:
+        has_token = bool(token and token.strip())
+        has_delegation = (
+            delegation_chain is not None
+            and delegation_chain != []
+            and (not isinstance(delegation_chain, str) or bool(delegation_chain.strip()))
+        )
+
+        if self.require_delegation and not has_delegation:
             return MCPDecision(
                 allowed=False,
-                reason=f"Token verification failed: {exc}",
+                reason="Delegation chain is required by policy",
+                risk_score=1.0,
+                violations=["delegation_required"],
+                tool_name=tool_name,
+                subject="unknown",
+            )
+
+        if not has_token and not has_delegation:
+            return MCPDecision(
+                allowed=False,
+                reason="Token verification failed: Missing capability token",
                 risk_score=1.0,
                 violations=["invalid_capability_token"],
                 tool_name=tool_name,
                 subject="unknown",
             )
 
-        # 2. Enforce tool allowlist in token
-        if "*" not in claims.allowed_tools and tool_name not in claims.allowed_tools:
+        subject = "unknown"
+        max_calls_per_minute = 30
+        delegation_token_id: str | None = None
+        delegation_depth: int | None = None
+
+        # 1. Verify HMAC-SHA256 capability token when provided
+        if has_token:
+            try:
+                claims = self.token_manager.verify_token(token)
+            except ValueError as exc:
+                return MCPDecision(
+                    allowed=False,
+                    reason=f"Token verification failed: {exc}",
+                    risk_score=1.0,
+                    violations=["invalid_capability_token"],
+                    tool_name=tool_name,
+                    subject="unknown",
+                )
+
+            # 2. Enforce tool allowlist in token
+            if "*" not in claims.allowed_tools and tool_name not in claims.allowed_tools:
+                return MCPDecision(
+                    allowed=False,
+                    reason=f"Tool '{tool_name}' is not authorized by capability token",
+                    risk_score=0.95,
+                    violations=["tool_not_in_capability_scope"],
+                    tool_name=tool_name,
+                    subject=claims.subject,
+                )
+            subject = claims.subject
+            max_calls_per_minute = claims.max_calls_per_minute
+
+        # 2b. Argument fallback & conflict check for concept_id / org_id
+        arg_concept_id = arguments.get("concept_id") if isinstance(arguments, dict) else None
+        arg_org_id = arguments.get("org_id") if isinstance(arguments, dict) else None
+
+        if (
+            concept_id is not None
+            and arg_concept_id is not None
+            and str(concept_id) != str(arg_concept_id)
+        ):
             return MCPDecision(
                 allowed=False,
-                reason=f"Tool '{tool_name}' is not authorized by capability token",
-                risk_score=0.95,
-                violations=["tool_not_in_capability_scope"],
+                reason=f"Argument conflict for concept_id: '{concept_id}' vs '{arg_concept_id}'",
+                risk_score=1.0,
+                violations=["delegation:ARGUMENT_CONFLICT"],
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+            )
+        if org_id is not None and arg_org_id is not None and str(org_id) != str(arg_org_id):
+            return MCPDecision(
+                allowed=False,
+                reason=f"Argument conflict for org_id: '{org_id}' vs '{arg_org_id}'",
+                risk_score=1.0,
+                violations=["delegation:ARGUMENT_CONFLICT"],
+                tool_name=tool_name,
+                subject=subject,
             )
 
-        # 3. Validate tool policy & argument schema
+        eff_concept_id = (
+            concept_id
+            if concept_id is not None
+            else (str(arg_concept_id) if arg_concept_id is not None else None)
+        )
+        eff_org_id = (
+            org_id if org_id is not None else (str(arg_org_id) if arg_org_id is not None else None)
+        )
+
+        # 2c. Verify Ed25519 DelegationChain if provided
         policy = self.policies.get(tool_name)
+        tool_min_boundary = policy.min_execution_boundary if policy is not None else "read_only"
+        if required_boundary is None:
+            eff_required_boundary = tool_min_boundary
+        elif (
+            required_boundary not in EXECUTION_BOUNDARY_RANK
+            or EXECUTION_BOUNDARY_RANK[required_boundary]
+            >= EXECUTION_BOUNDARY_RANK.get(tool_min_boundary, 0)
+        ):
+            eff_required_boundary = required_boundary
+        else:
+            eff_required_boundary = tool_min_boundary
+
+        if has_delegation:
+            assert delegation_chain is not None
+            del_res = self.delegation_guard.verify_and_consume(
+                delegation_chain,
+                concept_id=eff_concept_id,
+                org_id=eff_org_id,
+                required_boundary=eff_required_boundary,
+                consume_call=True,
+            )
+            if not del_res.valid:
+                return MCPDecision(
+                    allowed=False,
+                    reason=f"Delegation verification failed ({del_res.violation_code}): {del_res.reason}",
+                    risk_score=1.0,
+                    violations=[f"delegation:{del_res.violation_code or 'invalid'}"],
+                    tool_name=tool_name,
+                    subject=del_res.token_id or subject,
+                    delegation_token_id=del_res.token_id or None,
+                    delegation_depth=del_res.depth if del_res.token_id else None,
+                )
+            if not has_token:
+                subject = del_res.token_id
+            delegation_token_id = del_res.token_id
+            delegation_depth = del_res.depth
+
+        # 3. Validate tool policy & argument schema
         if policy is None:
             return MCPDecision(
                 allowed=False,
@@ -262,7 +557,9 @@ class MCPGuard:
                 risk_score=0.90,
                 violations=["unknown_tool_policy"],
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+                delegation_token_id=delegation_token_id,
+                delegation_depth=delegation_depth,
             )
 
         if not isinstance(arguments, dict):
@@ -272,7 +569,9 @@ class MCPGuard:
                 risk_score=0.85,
                 violations=["invalid_arguments_type"],
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+                delegation_token_id=delegation_token_id,
+                delegation_depth=delegation_depth,
             )
 
         for req in policy.required_args:
@@ -316,34 +615,38 @@ class MCPGuard:
                 risk_score=min(1.0, 0.70 + 0.10 * len(violations)),
                 violations=violations,
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+                delegation_token_id=delegation_token_id,
+                delegation_depth=delegation_depth,
             )
 
         # 5. Runaway loop & sliding-window rate limiting
         now = time.monotonic()
         cutoff = now - self.window_seconds
 
-        rate_key = (claims.subject, tool_name)
+        rate_key = (subject, tool_name)
         ts_queue = self._call_timestamps[rate_key]
         while ts_queue and ts_queue[0] < cutoff:
             ts_queue.popleft()
-        if len(ts_queue) >= claims.max_calls_per_minute:
+        if len(ts_queue) >= max_calls_per_minute:
             return MCPDecision(
                 allowed=False,
                 reason=(
-                    f"Rate limit exceeded for subject '{claims.subject}' on tool '{tool_name}' "
-                    f"({claims.max_calls_per_minute}/min)"
+                    f"Rate limit exceeded for subject '{subject}' on tool '{tool_name}' "
+                    f"({max_calls_per_minute}/min)"
                 ),
                 risk_score=0.80,
                 violations=["rate_limit_exceeded"],
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+                delegation_token_id=delegation_token_id,
+                delegation_depth=delegation_depth,
             )
 
         arg_digest = hashlib.sha256(
             json.dumps(arguments, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()[:16]
-        fp_key = (claims.subject, tool_name, arg_digest)
+        fp_key = (subject, tool_name, arg_digest)
         fp_queue = self._call_fingerprints[fp_key]
         while fp_queue and fp_queue[0] < cutoff:
             fp_queue.popleft()
@@ -357,7 +660,9 @@ class MCPGuard:
                 risk_score=0.85,
                 violations=["runaway_loop_detected"],
                 tool_name=tool_name,
-                subject=claims.subject,
+                subject=subject,
+                delegation_token_id=delegation_token_id,
+                delegation_depth=delegation_depth,
             )
 
         ts_queue.append(now)
@@ -369,5 +674,7 @@ class MCPGuard:
             risk_score=0.0,
             violations=[],
             tool_name=tool_name,
-            subject=claims.subject,
+            subject=subject,
+            delegation_token_id=delegation_token_id,
+            delegation_depth=delegation_depth,
         )

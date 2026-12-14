@@ -1,6 +1,7 @@
 """TrustPlane Firewall: OpenAI-compatible AI Firewall & MCP Tool Proxy."""
 
 from trustplane_firewall.audit import AuditLogger, ChainVerificationResult
+from trustplane_firewall.delegation_guard import DelegationChainGuard, DelegationCheckResult
 from trustplane_firewall.detectors import (
     InjectionResult,
     PIIFinding,
@@ -22,6 +23,8 @@ __all__ = [
     "AuditLogger",
     "CapabilityTokenManager",
     "ChainVerificationResult",
+    "DelegationChainGuard",
+    "DelegationCheckResult",
     "InjectionResult",
     "MCPDecision",
     "MCPGuard",

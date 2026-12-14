@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from trustplane_firewall.audit import AuditLogger
+from trustplane_firewall.delegation_guard import DelegationChainGuard
 from trustplane_firewall.detectors import PIIRedactor, PromptInjectionDetector
 from trustplane_firewall.mcp_guard import CapabilityTokenManager, MCPGuard
 
@@ -31,6 +32,7 @@ class FirewallConfig:
     default_reversible_pii: bool = False
     max_identical_mcp_repeats: int = 5
     upstream_timeout_seconds: float = 30.0
+    require_delegation: bool = False
 
     @classmethod
     def from_env(cls) -> FirewallConfig:
@@ -45,6 +47,8 @@ class FirewallConfig:
             admin_api_key=os.getenv("TRUSTPLANE_ADMIN_KEY", ""),
             block_threshold=float(os.getenv("TRUSTPLANE_BLOCK_THRESHOLD", "0.60")),
             default_reversible_pii=os.getenv("TRUSTPLANE_REVERSIBLE_PII", "false").lower()
+            == "true",
+            require_delegation=os.getenv("TRUSTPLANE_REQUIRE_DELEGATION", "false").lower()
             == "true",
         )
 
@@ -66,6 +70,15 @@ class MCPAuthorizeRequest(BaseModel):
     token: str | None = None
     tool_name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+    delegation_chain: list[dict[str, Any]] | dict[str, Any] | str | None = None
+    concept_id: str | None = None
+    org_id: str | None = None
+    required_boundary: str | None = None
+
+
+class MCPDelegationRevokeRequest(BaseModel):
+    token_id: str
+    reason: str = "revoked"
 
 
 class MCPTokenRequest(BaseModel):
@@ -514,9 +527,12 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
     detector = PromptInjectionDetector(block_threshold=cfg.block_threshold)
     redactor = PIIRedactor()
     token_manager = CapabilityTokenManager(cfg.hmac_secret)
+    delegation_guard = DelegationChainGuard()
     mcp_guard = MCPGuard(
         token_manager,
         max_identical_repeats=cfg.max_identical_mcp_repeats,
+        delegation_guard=delegation_guard,
+        require_delegation=cfg.require_delegation,
     )
     audit_logger = AuditLogger(
         db_path=cfg.audit_db_path,
@@ -533,6 +549,7 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
     app.state.detector = detector
     app.state.redactor = redactor
     app.state.token_manager = token_manager
+    app.state.delegation_guard = delegation_guard
     app.state.mcp_guard = mcp_guard
     app.state.audit_logger = audit_logger
     app.state.metrics = metrics
@@ -597,6 +614,7 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
     async def authorize_mcp_tool(
         req: MCPAuthorizeRequest,
         authorization: str | None = Header(default=None),
+        x_trustplane_delegation_chain: str | None = Header(default=None),
     ) -> JSONResponse:
         t0 = time.perf_counter()
         trace_id = secrets.token_hex(16)
@@ -606,7 +624,21 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
         if not token and authorization and authorization.lower().startswith("bearer "):
             token = authorization[7:].strip()
 
-        decision = mcp_guard.authorize(token, req.tool_name, req.arguments)
+        delegation_chain = (
+            req.delegation_chain
+            if req.delegation_chain is not None
+            else x_trustplane_delegation_chain
+        )
+
+        decision = mcp_guard.authorize(
+            token,
+            req.tool_name,
+            req.arguments,
+            delegation_chain=delegation_chain,
+            concept_id=req.concept_id,
+            org_id=req.org_id,
+            required_boundary=req.required_boundary,
+        )
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         metrics.record_latency(latency_ms)
 
@@ -628,6 +660,8 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
             payload={
                 "tool_name": req.tool_name,
                 "violations": decision.violations,
+                "delegation_token_id": decision.delegation_token_id,
+                "delegation_depth": decision.delegation_depth,
             },
             latency_ms=latency_ms,
         )
@@ -642,12 +676,54 @@ def create_app(config: FirewallConfig | None = None) -> FastAPI:
                 "risk_score": decision.risk_score,
                 "reason": decision.reason,
                 "violations": decision.violations,
+                "delegation_token_id": decision.delegation_token_id,
+                "delegation_depth": decision.delegation_depth,
                 "trace_id": trace_id,
             },
             headers={
                 "X-TrustPlane-Decision": "allow" if decision.allowed else "block",
                 "X-TrustPlane-Trace-Id": trace_id,
                 "X-TrustPlane-Latency-Ms": str(latency_ms),
+            },
+        )
+
+    @app.post("/v1/mcp/delegation/revoke")
+    async def revoke_mcp_delegation(req: MCPDelegationRevokeRequest) -> JSONResponse:
+        t0 = time.perf_counter()
+        trace_id = secrets.token_hex(16)
+        span_id = secrets.token_hex(8)
+
+        token_id = req.token_id.strip()
+        if not token_id:
+            return JSONResponse(
+                status_code=400,
+                content={"error": {"message": "token_id must be non-empty", "type": "invalid_request"}},
+            )
+
+        delegation_guard.revoke_token(token_id, reason=req.reason)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+
+        audit_logger.log_event(
+            event_type="mcp_delegation_revoke",
+            trace_id=trace_id,
+            span_id=span_id,
+            decision="allow",
+            risk_score=0.0,
+            subject=token_id,
+            summary=f"Revoked delegation token {token_id}: {req.reason}",
+            payload={
+                "token_id": token_id,
+                "reason": req.reason,
+            },
+            latency_ms=latency_ms,
+        )
+        return JSONResponse(
+            status_code=200,
+            content={
+                "revoked": True,
+                "token_id": token_id,
+                "reason": req.reason,
+                "trace_id": trace_id,
             },
         )
 
