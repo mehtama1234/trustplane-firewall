@@ -35,6 +35,9 @@ dev = [
     "pytest-asyncio>=0.24.0",
     "ruff>=0.6.0",
 ]
+e2e = [
+    "playwright>=1.47.0",
+]
 
 [project.scripts]
 trustplane-firewall = "trustplane_firewall.cli:main"

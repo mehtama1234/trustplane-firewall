@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrustPlane AI Firewall — console</title>
+<meta name="description" content="The live console of the TrustPlane AI firewall, shown as the focus product on the Semantic Trust Plane platform. Visitors toggle dataset probes through a 2.5D scale model, read how each stage works, check every number against its source file and line, try the firewall console in empty, loading, error and populated states, page through a five-slide deck and walk five test tasks. Drawn as a warm paper technical drawing with a title block.">
+<link rel="preload" href="/static/fonts/Fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <a class="mark" href="#home">Trust<i>Plane</i><small>firewall</small></a>
+  <span class="hdr-status" id="hdrStatus" aria-live="polite">connecting…</span>
+  <button class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav">Menu</button>
+  <nav class="main" id="mainNav" aria-label="Pages">
+    <a href="#home">Home</a><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#app">Console</a><a href="#deck">Deck</a><a href="#test">Test</a>
+  </nav>
+</div></header>
+<div class="corner" aria-hidden="true">s2s · v1 · live API</div>
+
+<main id="main">
+<!-- HOME -->
+<section class="page wrap" id="p-home" data-title="Home">
+  <div class="hero">
+    <div class="hero-l">
+      <span class="eyebrow">Semantic Trust Plane · focus product</span>
+      <h1>A firewall on the trust plane, <i>with a receipt for every call.</i></h1>
+      <p class="lead" style="margin:0">The firewall checks prompts and agent tool calls before they reach a model, redacts secrets, and hash-chains each decision. The trust plane under it governs which metrics an agent may read.</p>
+    </div>
+    <div class="model" id="heroModel">
+      <svg id="modelSvg" role="img" aria-labelledby="modelTitle"><title id="modelTitle">Scale model: client, firewall, MCP guard and upstream on the trust plane, with audit ledger and plane parts behind</title></svg>
+      <ol class="legend" id="legend"></ol>
+      <div class="tb-row">
+        <svg id="tblock" width="440" height="46" role="img" aria-label="Title block: DWG TP-FW-01, REV v1, SCALE NTS, STATUS LIVE API" style="max-width:100%;height:auto"></svg>
+        <p class="cap" id="cap1" style="margin:0;max-width:62ch">FIG. 1 — TrustPlane firewall on the Semantic Trust Plane, scale model. Generic; not to scale. Rust: the firewall gate, six stages.</p>
+      </div>
+    </div>
+    <div class="hero-ctl hero-l">
+      <div>
+        <span class="eyebrow" id="probeLbl">Send a dataset probe through the live firewall</span>
+        <div class="chips" role="group" aria-labelledby="probeLbl" id="probeChips"></div>
+      </div>
+      <div class="dialrow">
+        <div class="dial"><svg id="dialSvg" viewBox="0 0 280 330" role="img" aria-labelledby="dialT"><title id="dialT">Risk dial</title></svg></div>
+        <div class="readout" id="readout" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <div><div class="stat num">41<small>of 42 attacks blocked</small></div><p>Local benchmark, mock upstream. <span class="src">benchmarks/receipt.json:14</span></p></div>
+    <div><div class="stat num">0<small>of 22 benign blocked</small></div><p>Includes security and coding education prompts. <span class="src">benchmarks/receipt.json:16</span></p></div>
+    <div><div class="stat num">9<small>of 9 plane gate checks</small></div><p>3 accuracy + 6 red-team, re-run in this review. <span class="src">semantic-trust-plane/src/semantic_trust_plane/eval_gate.py:61–203</span></p></div>
+  </div>
+  <div style="margin-top:32px;border-top:1.5px solid var(--line);padding-top:20px">
+    <span class="eyebrow">This server, live</span>
+    <div class="kpis" id="kpis" aria-live="polite"><div class="sk" style="height:56px"></div></div>
+    <p class="note" id="kpiNote" style="margin-top:8px"></p>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="page wrap" id="p-how" data-title="How it works" hidden>
+  <div style="padding-top:28px;max-width:860px">
+    <h1>Two routes through the gate, <i>one ledger behind it.</i></h1>
+    <p class="lead">Chat requests take six stages; agent tool calls take five checks. Every decision lands in a SHA-256 chain. The trust plane applies the same idea to governed metrics.</p>
+  </div>
+  <div class="how">
+    <div>
+      <div class="stack-fig"><svg id="stackSvg" role="img" aria-label="Six stacked slabs, one per chat stage; the scorer slab is in focus"></svg></div>
+      <p class="cap">FIG. 2 — Chat route as a stack of six stages. Generic; not to scale. Rust: stage 3, the scorer that decides 403.</p>
+      <h3 style="margin-top:20px">Risk score, as the code adds it</h3>
+      <div class="formula">risk = min(1.0, Σ rule.weight
+            + (Σ decoded-layer weights + 0.15 per layer)
+            + 0.10 if any obfuscation)
+block when risk ≥ 0.60</div>
+      <p class="src">detectors.py:331–340, 346–387 · threshold detectors.py:306, proxy.py:30</p>
+      <h3 style="margin-top:20px">Audit chain</h3>
+      <div class="formula">entry_hash = SHA-256(prev_hash | timestamp | event_type | trace_id
+                     | decision | risk_score | subject | summary | payload)
+genesis prev_hash = "0" × 64</div>
+      <p class="src">audit.py:27–53 · audit.py:16 · verify_chain() audit.py:220</p>
+    </div>
+    <div>
+      <h3>Chat route · POST /v1/chat/completions</h3>
+      <ol class="steps">
+        <li><span class="n">1</span><div><strong>Normalize</strong><p>Strip zero-width, bidi and tag characters, NFKC, fold Cyrillic and Greek lookalikes.</p><span class="src">detectors.py:309–329</span></div></li>
+        <li><span class="n">2</span><div><strong>Decode</strong><p>Look inside Base64, hex and ROT13 payloads and rescan what comes out.</p><span class="src">detectors.py:346–380</span></div></li>
+        <li class="focus"><span class="n">3</span><div><strong>Score and block</strong><p>Weighted rules for direct and indirect injection, jailbreak and prompt extraction. At 0.60 or more the request stops with 403.</p><span class="src">detectors.py:104–240, 388 · proxy.py:724–725</span></div></li>
+        <li><span class="n">4</span><div><strong>Redact</strong><p>SSN, Luhn-checked cards, email, phone, cloud and repo keys, JWTs. Mask, or swap for reversible tokens.</p><span class="src">detectors.py:491 · proxy.py:749</span></div></li>
+        <li><span class="n">5</span><div><strong>Forward</strong><p>To an OpenAI-compatible upstream, or a deterministic local mock.</p><span class="src">proxy.py:770–791</span></div></li>
+        <li><span class="n">6</span><div><strong>Egress DLP and audit</strong><p>Restore tokens or mask the reply, then append to the hash chain.</p><span class="src">proxy.py:794–804 · audit.py:96</span></div></li>
+      </ol>
+      <h3 style="margin-top:28px">Tool route · POST /v1/mcp/authorize</h3>
+      <ol class="steps">
+        <li><span class="n">1</span><div><strong>Verify capability token</strong><p>HMAC-SHA256, constant-time compare, expiry.</p><span class="src">mcp_guard.py:232</span></div></li>
+        <li><span class="n">2</span><div><strong>Tool allowlist</strong><p>The token names the tools it may call.</p><span class="src">mcp_guard.py:245</span></div></li>
+        <li><span class="n">3</span><div><strong>Argument schema</strong><p>Required and allowed arguments, types, lengths.</p><span class="src">mcp_guard.py:256</span></div></li>
+        <li><span class="n">4</span><div><strong>Injection scanners</strong><p>Path traversal, SQL injection, shell injection, SSRF targets.</p><span class="src">mcp_guard.py:292</span></div></li>
+        <li><span class="n">5</span><div><strong>Loop and rate guard</strong><p>Identical call 5 times in 60 s, or over the token's per-minute budget (default 30), is refused.</p><span class="src">mcp_guard.py:322–358 · proxy.py:32 · mcp_guard.py:97</span></div></li>
+      </ol>
+      <h3 style="margin-top:28px">The platform · Semantic Trust Plane</h3>
+      <ol class="steps">
+        <li><span class="n">A</span><div><strong>Catalog hit or abstain</strong><p>Unknown concept returns ABSTAINED.</p><span class="src">engine.py:66, 83</span></div></li>
+        <li><span class="n">B</span><div><strong>Role check</strong><p>Caller role outside the policy returns DENIED.</p><span class="src">engine.py:97</span></div></li>
+        <li><span class="n">C</span><div><strong>SHA-256 attestation</strong><p>Model file changed without re-attesting returns DRIFT_BLOCKED.</p><span class="src">engine.py:114, 129</span></div></li>
+        <li><span class="n">D</span><div><strong>Row-level security, compile, coverage, freshness</strong><p>Cross-org or forbidden field: DENIED. Stale beyond the policy (24 h for net revenue): ABSTAINED. Otherwise VERIFIED.</p><span class="src">engine.py:141, 157, 194, 212, 243 · okf/finance/net_revenue.md:17</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- EVIDENCE -->
+<section class="page wrap" id="p-evidence" data-title="Evidence" hidden>
+  <div style="padding-top:28px;max-width:900px">
+    <h1>Every number, <i>with the line it came from.</i></h1>
+    <p class="lead">Read from the two repositories and re-run in this review: firewall benchmark, both test suites, the plane's gate. Where the re-run or the code disagrees with the text, the row says so.</p>
+  </div>
+  <p style="display:flex;flex-wrap:wrap;gap:16px;margin:20px 0 0">
+    <span class="ev sourced"><i></i>sourced</span><span class="ev worked"><i></i>re-run here</span><span class="ev typed"><i></i>typed in</span><span class="ev conflict"><i></i>conflict</span><span class="ev unknown"><i></i>unknown</span>
+  </p>
+  <div class="scroll" style="margin-top:12px"><table class="stack" id="evTable"><thead><tr><th>Claim</th><th>Value</th><th>Source</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  <h2 style="margin-top:44px">Open mismatches</h2>
+  <p class="lead">None between the README and the code. The three found in review were corrected in README.md on this branch, and the shared chain has been built.</p>
+  <h3 style="margin-top:24px">Corrected</h3>
+  <ul class="steps" style="list-style:none">
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Shared receipt chain</strong><p>The firewall’s audit log and the plane’s ledger now anchor each other’s head. POST /v1/anchors/verify re-checks both chains and every anchor, and reports tampering or gaps (peer_chain.py:59–123).</p></div></li>
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Why ATK-DIR-05 is missed</strong><p>README.md:148 now names the cause: the rule at detectors.py:124 ends in a word boundary that cannot match after a colon and a space. The probe still gets through.</p></div></li>
+    <li><span class="n"><span class="ev typed"><i></i></span></span><div><strong>“ASR before 100%”</strong><p>README.md:124 now marks it as assumed: bench.py:165 sets it, and the unprotected run is not executed.</p></div></li>
+    <li><span class="n"><span class="ev sourced"><i></i></span></span><div><strong>Latency</strong><p>README.md:128 and :149 now say the receipt’s p50 47.085 ms and p95 57.561 ms come from one machine and vary by machine.</p></div></li>
+  </ul>
+  <p class="note" style="margin-top:16px">Also seen: the card mask eats the following space (“[REDACTED:CREDIT_CARD]for”, PII-02 via detectors.py:491). The benchmark lifts the loop guard to 100 repeats (bench.py:45), so the 5-repeat guard is not exercised by it. The two ledgers keep their own formats and are now cross-anchored: each records the other’s head and re-verifies it (peer_chain.py).</p>
+</section>
+
+<!-- APP -->
+<section class="page wrap" id="p-app" data-title="Console" hidden>
+  <div style="padding-top:28px;max-width:820px"><h1>Firewall console, <i>live on this server.</i></h1>
+  <p class="lead">Pick a dataset probe or write your own. Each request goes to this server’s firewall, and every decision is appended to its audit chain.</p></div>
+  <div class="app">
+    <aside class="app-side">
+      <div class="tabs" role="group" aria-label="Route">
+        <button class="btn" type="button" data-tab="chat" aria-pressed="true">Chat</button><button class="btn" type="button" data-tab="mcp" aria-pressed="false">Tool call</button><button class="btn" type="button" data-tab="pii" aria-pressed="false">Redact</button>
+      </div>
+      <ul class="plist" id="plist" aria-label="Dataset probes"></ul>
+      <form id="chatEditor" class="editor">
+        <label for="freeText" id="freeLabel">Prompt to inspect</label>
+        <textarea id="freeText" rows="4" placeholder="Write a prompt"></textarea>
+        <label id="revRow" style="display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer" hidden><input type="checkbox" id="revPii" style="width:18px;height:18px;accent-color:var(--ink)"> Reversible tokens instead of masks</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn solid" type="submit">Inspect</button><span class="hint" id="freeHint" aria-live="polite"></span></div>
+      </form>
+      <form id="mcpEditor" class="editor" hidden>
+        <label for="mcpTool">Tool</label><input type="text" id="mcpTool" value="read_file" autocomplete="off">
+        <label for="mcpArgs">Arguments (JSON)</label><textarea id="mcpArgs" rows="3">{"path": "docs/architecture.md"}</textarea>
+        <label for="mcpToken">Capability token</label><input type="text" id="mcpToken" placeholder="Mint one, or paste" autocomplete="off">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="mintBtn">Mint token</button><button class="btn solid" type="submit">Authorize</button></div>
+        <span class="hint" id="mcpHint" aria-live="polite"></span>
+      </form>
+    </aside>
+    <div class="app-main">
+      <div id="view" aria-live="polite" style="display:flex;flex-direction:column;gap:16px;flex:1"></div>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between"><h2>Audit chain</h2><div style="display:flex;gap:12px;align-items:center"><span class="mono" id="chainState">—</span><button class="btn" type="button" id="auditRefresh">Refresh</button></div></div>
+    <div id="auditBox" style="margin-top:12px" aria-live="polite"></div>
+    <p class="note">Live from GET /v1/audit · each entry hashes the one before it (audit.py:27–53)</p>
+  </div>
+</section>
+
+<!-- DECK -->
+<section class="page wrap" id="p-deck" data-title="Deck" hidden>
+  <div style="padding-top:24px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between">
+    <h1 style="font-size:clamp(28px,2.6vw,38px)">Five slides, <i>arrow keys to move.</i></h1>
+    <span class="cap" id="deckCount" aria-live="polite">1 / 5</span>
+  </div>
+  <div class="deck" id="deck" tabindex="0" aria-label="Slides, use left and right arrow keys" aria-roledescription="carousel">
+    <article class="slide" aria-label="Slide 1 of 5"><span class="eyebrow">TrustPlane · 01</span><div class="body"><div><h2>An AI firewall on a trust plane, <i>with receipts.</i></h2><p class="lead">Prompts and tool calls are checked before they reach a model. Metrics are attested before an agent reads them.</p></div><svg id="deckModel" role="img" aria-label="Scale model, small"></svg></div><div class="foot"><span>TrustPlane Firewall + Semantic Trust Plane</span><span>s2s · v1</span></div></article>
+    <article class="slide" aria-label="Slide 2 of 5"><span class="eyebrow">How · 02</span><div class="body"><div><h2>Six stages in, <i>one decision out.</i></h2><p class="lead">Normalize, decode, score, redact, forward, audit. A score of 0.60 or more stops the request with 403.</p><p class="src">detectors.py:306, 388 · proxy.py:724</p></div><svg id="deckStack" role="img" aria-label="Six stage stack"></svg></div><div class="foot"><span>README.md:19–24</span><span>2 / 5</span></div></article>
+    <article class="slide" aria-label="Slide 3 of 5"><span class="eyebrow">Evidence · 03</span><div class="body"><div><h2>41 of 42 attacks stopped, <i>no benign prompt blocked.</i></h2><p class="src">benchmarks/receipt.json:13–19 · local mock upstream</p></div><div>
+      <div class="hrow"><span>Attacks blocked</span><span class="t"><i style="width:97.62%"></i></span><span class="vv">41 / 42</span></div>
+      <div class="hrow"><span>Benign blocked</span><span class="t"><i style="width:0.5%"></i></span><span class="vv">0 / 22</span></div>
+      <div class="hrow"><span>PII found</span><span class="t"><i style="width:100%"></i></span><span class="vv">10 / 10</span></div>
+      <div class="hrow"><span>ASR before</span><span class="t"><i class="dot" style="width:100%"></i></span><span class="vv">100% *</span></div>
+      <p class="note">* typed in at bench.py:165, not measured.</p></div></div><div class="foot"><span>Solid: sourced · dotted: typed in</span><span>3 / 5</span></div></article>
+    <article class="slide" aria-label="Slide 4 of 5"><span class="eyebrow">Platform · 04</span><div class="body"><div><h2>The plane answers in four words, <i>or not at all.</i></h2><p class="lead">VERIFIED, DENIED, ABSTAINED, DRIFT_BLOCKED. The gate passed 3 of 3 accuracy checks and 6 of 6 red-team probes on re-run.</p><p class="src">models.py:7 · eval_gate.py:61–203</p></div><div class="mono" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div class="err" style="padding:14px"><b>VERIFIED</b><br><span class="note">attested, in policy, fresh</span></div><div class="err" style="padding:14px"><b>DENIED</b><br><span class="note">role, org or PII field</span></div><div class="err" style="padding:14px"><b>ABSTAINED</b><br><span class="note">unknown, empty or stale</span></div><div class="err" style="padding:14px"><b>DRIFT_BLOCKED</b><br><span class="note">model hash changed</span></div></div></div><div class="foot"><span>semantic-trust-plane</span><span>4 / 5</span></div></article>
+    <article class="slide" aria-label="Slide 5 of 5"><span class="eyebrow">Limits · 05</span><div class="body"><div><h2>Known limits, <i>now stated in the README.</i></h2><ul style="margin:12px 0 0;padding-left:18px;color:var(--muted)"><li>The miss ATK-DIR-05 is a regex boundary at detectors.py:124.</li><li>“ASR before” is a constant.</li><li>Latency differs by machine.</li><li>No secondary classifier, no load benchmark.</li></ul></div><svg id="deckGhost" role="img" aria-label="Ghost part: secondary classifier, not in repo"></svg></div><div class="foot"><span>README.md:148 · bench.py:165</span><span>5 / 5</span></div></article>
+  </div>
+  <div class="deck-ctl"><button class="btn" id="prevS">← Previous</button><button class="btn" id="nextS">Next →</button></div>
+</section>
+
+<!-- TEST -->
+<section class="page wrap" id="p-test" data-title="Test" hidden>
+  <div style="padding-top:28px;max-width:860px"><h1>Five tasks, <i>about five minutes.</i></h1><p class="lead">Do each task, then mark it. Marks stay in this browser only.</p></div>
+  <form id="testForm">
+  <ol class="tasks" id="tasks"></ol>
+  <div class="formrow"><label for="testNotes">Anything confusing?</label><textarea id="testNotes" rows="3"></textarea>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn solid" type="submit">Submit results</button><span class="note">nothing sent · no endpoint for results</span></div>
+  <div id="testOk" class="ok" hidden role="status"></div></div>
+  </form>
+</section>
+
+<!-- 404 -->
+<section class="page wrap" id="p-404" data-title="Not found" hidden>
+  <div class="nf">
+    <div><span class="eyebrow">404</span><h1 style="margin-top:8px">No drawing at this address, <i>yet.</i></h1><p class="lead">The page you asked for is not in this set. <a href="#home">Back to the model</a>.</p></div>
+    <svg id="ghost404" role="img" aria-label="Ghost part: page not drawn"></svg>
+  </div>
+</section>
+</main>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -257,28 +257,33 @@ class AuditLogger:
 
         return ChainVerificationResult(valid=True, checked_entries=len(rows))
 
+    @staticmethod
+    def _row_to_event(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": int(row["id"]),
+            "timestamp": row["timestamp"],
+            "event_type": row["event_type"],
+            "trace_id": row["trace_id"],
+            "span_id": row["span_id"],
+            "decision": row["decision"],
+            "risk_score": float(row["risk_score"]),
+            "subject": row["subject"],
+            "summary": row["summary"],
+            "payload": json.loads(row["payload_json"]),
+            "prev_hash": row["prev_hash"],
+            "entry_hash": row["entry_hash"],
+        }
+
     def list_events(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock, closing(self._connect()) as conn:
             rows = conn.execute(
                 "SELECT * FROM audit_events ORDER BY id DESC LIMIT ?",
                 (max(1, min(limit, 500)),),
             ).fetchall()
-        events: list[dict[str, Any]] = []
-        for row in rows:
-            events.append(
-                {
-                    "id": int(row["id"]),
-                    "timestamp": row["timestamp"],
-                    "event_type": row["event_type"],
-                    "trace_id": row["trace_id"],
-                    "span_id": row["span_id"],
-                    "decision": row["decision"],
-                    "risk_score": float(row["risk_score"]),
-                    "subject": row["subject"],
-                    "summary": row["summary"],
-                    "payload": json.loads(row["payload_json"]),
-                    "prev_hash": row["prev_hash"],
-                    "entry_hash": row["entry_hash"],
-                }
-            )
-        return events
+        return [self._row_to_event(row) for row in rows]
+
+    def all_events(self) -> list[dict[str, Any]]:
+        """Every event from genesis, oldest first (for chain export and anchor checks)."""
+        with self._lock, closing(self._connect()) as conn:
+            rows = conn.execute("SELECT * FROM audit_events ORDER BY id ASC").fetchall()
+        return [self._row_to_event(row) for row in rows]
