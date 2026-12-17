@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       STP_SRC_DIR: ${{ github.workspace }}/semantic-trust-plane/src
+      PYTHONPATH: ${{ github.workspace }}/semantic-trust-plane/src
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
