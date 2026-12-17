@@ -9,9 +9,18 @@ on:
 jobs:
   test-and-benchmark:
     runs-on: ubuntu-latest
+    env:
+      STP_SRC_DIR: ${{ github.workspace }}/semantic-trust-plane/src
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Check out sibling semantic-trust-plane repo
+        uses: actions/checkout@v4
+        with:
+          repository: mehtama1234/semantic-trust-plane
+          ref: main
+          path: semantic-trust-plane
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5

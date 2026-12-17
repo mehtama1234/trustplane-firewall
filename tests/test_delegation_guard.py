@@ -21,8 +21,8 @@ _STP_SRC = Path(__file__).resolve().parents[2] / "semantic-trust-plane" / "src"
 if str(_STP_SRC) not in sys.path:
     sys.path.insert(0, str(_STP_SRC))
 
-from semantic_trust_plane.crypto_provenance import Ed25519KeyPair  # noqa: E402
-from semantic_trust_plane.delegation import (  # noqa: E402
+from semantic_trust_plane.crypto_provenance import Ed25519KeyPair
+from semantic_trust_plane.delegation import (
     DelegationManager,
     encode_delegation_chain,
 )
@@ -90,7 +90,7 @@ def test_standalone_delegation_chain_guard_wire_compat_budget_and_blocks() -> No
         max_calls=2,
         max_depth=2,
     )
-    child_b, chain_b = mgr.attenuate_token(
+    _child_b, chain_b = mgr.attenuate_token(
         root_chain,
         subject_id="worker-b",
         role="finance_analyst",
