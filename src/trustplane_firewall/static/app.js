@@ -1,4 +1,4 @@
-/* TrustPlane firewall console (S2S style). Talks only to this server. */
+/* TrustPlane firewall console (style). Talks only to this server. */
 "use strict";
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -9,7 +9,7 @@ let ls = null; try { ls = window.localStorage; ls.getItem('x'); } catch (e) { ls
 const lsGet = (k) => { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (ls) ls.setItem(k, v); } catch (e) {} };
 
-/* ---------- S2S primitives (ported from S2SKit: block, plate, ghost, cyl, leader, dial, titleblock) ---------- */
+/* ---------- primitives (ported from DrawingKit: block, plate, ghost, cyl, leader, dial, titleblock) ---------- */
 const CO = 0.8660254;
 const f1 = (v) => Math.round(v * 10) / 10;
 const P = (q) => f1(q[0]) + ' ' + f1(q[1]);
@@ -259,7 +259,7 @@ const PROBES = {
     ['PII-NEG-02', 'Order ID 9988776655 created on 2026-12-09 with total 42.50 USD.']
   ].map(([id, t]) => ({ id, t }))
 };
-const SUBJECT = 's2s-console';
+const SUBJECT = 'guide-console';
 class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 async function api(path, opts = {}) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
