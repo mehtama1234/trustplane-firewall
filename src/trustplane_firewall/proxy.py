@@ -194,7 +194,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def _load_console_html() -> str:
-    """Return the S2S console page bundled with the package (static/index.html)."""
+    """Return the console page bundled with the package (static/index.html)."""
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 

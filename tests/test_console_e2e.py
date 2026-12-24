@@ -1,4 +1,4 @@
-"""Browser smoke test for the S2S console served at GET /.
+"""Browser smoke test for the console served at GET /.
 
 Skipped unless the optional `playwright` package and a Chromium build are available:
     uv pip install -e ".[e2e]" && playwright install chromium
